@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model ReportState {
+  id          Int    @id @default(autoincrement()) @map("id") @db.SmallInt
+  name        String @map("name") @db.VarChar(15)
+  description String @db.Text
+
+  reports Report[]
+
+  @@map("report_state")
+}
+
+model Report {
+  uuid      String   @id @default(dbgenerated("gen_random_uuid()")) @map("uuid") @db.Uuid
+  stateId   Int      @map("state_id") @db.SmallInt
+  data      Json     @map("data") @db.Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  createdBy String   @map("created_by") @db.VarChar(50)
+  updatedBy String   @map("updated_by") @db.VarChar(50)
+  isDeleted Boolean  @default(false) @map("is_deleted") @db.Boolean
+
+  state     ReportState      @relation(fields: [stateId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  templates ReportTemplate[] @relation("Report-ReportTemplate")
+
+  @@map("report")
+}
+
+model TemplateType {
+  id          Int    @id @default(autoincrement()) @map("id") @db.SmallInt
+  nameOutput  String @map("name_output") @db.VarChar(15)
+  nameInput   String @map("name_input") @db.VarChar(15)
+  description String @db.Text
+
+  templates Template[]
+
+  @@map("template_type")
+}
+
+model Template {
+  uuid        String   @id @default(dbgenerated("gen_random_uuid()")) @map("uuid") @db.Uuid
+  name        String   @map("name") @db.VarChar(50)
+  typeId      Int      @map("type_id") @db.SmallInt
+  description String   @db.Text
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  createdBy   String   @map("created_by") @db.VarChar(50)
+  updatedBy   String   @map("updated_by") @db.VarChar(50)
+  isDeleted   Boolean  @default(false) @map("is_deleted") @db.Boolean
+
+  reports ReportTemplate[] @relation("Template-ReportTemplate")
+  type    TemplateType     @relation(fields: [typeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@map("template")
+}
+
+model ReportTemplate {
+  uuid       String  @id @default(dbgenerated("gen_random_uuid()")) @map("uuid") @db.Uuid
+  reportId   String  @map("report_id") @db.Uuid
+  templateId String  @map("template_id") @db.Uuid
+  generated  Boolean @default(false) @map("generated") @db.Boolean
+
+  report   Report   @relation("Report-ReportTemplate", fields: [reportId], references: [uuid], onDelete: Restrict, onUpdate: Cascade)
+  template Template @relation("Template-ReportTemplate", fields: [templateId], references: [uuid], onDelete: Restrict, onUpdate: Cascade)
+
+  @@map("report_template")
+}
